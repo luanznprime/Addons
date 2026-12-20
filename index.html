@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101410">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2324482e'/%3E%3Ctext x='32' y='46' text-anchor='middle' font-size='44' fill='%2363e68b'%3E%E2%99%AB%3C/text%3E%3C/svg%3E">
+  <title>Jukeblock Custom — suas músicas no Minecraft</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #101410;
+      color: #f5f7f4;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      --green: #63e68b;
+      --muted: #a4ada5;
+      --panel: #171d18;
+      --line: #29332b;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      min-width: 320px;
+      margin: 0;
+      padding: 48px 20px;
+      background:
+        radial-gradient(ellipse at 50% -18%, #25452c 0, transparent 47%),
+        #101410;
+    }
+    main { width: min(100%, 680px); margin: 0 auto; }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      color: var(--green);
+      font-size: 13px;
+      font-weight: 750;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+    .brand-mark {
+      display: grid;
+      width: 30px;
+      height: 30px;
+      place-items: center;
+      border-radius: 9px;
+      background: #24482e;
+      font-size: 18px;
+    }
+    h1 { margin: 22px 0 8px; font-size: clamp(32px, 7vw, 46px); letter-spacing: -.045em; line-height: 1.08; }
+    h1 span { color: var(--green); }
+    .intro { max-width: 520px; margin: 0 0 28px; color: var(--muted); font-size: 16px; line-height: 1.6; }
+    .card {
+      margin: 14px 0;
+      padding: 21px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: color-mix(in srgb, var(--panel) 94%, transparent);
+    }
+    .step-heading { display: flex; align-items: flex-start; gap: 13px; margin-bottom: 16px; }
+    .step-number {
+      display: grid;
+      flex: 0 0 30px;
+      height: 30px;
+      place-items: center;
+      border: 1px solid #36543c;
+      border-radius: 50%;
+      color: var(--green);
+      font-size: 13px;
+      font-weight: 750;
+    }
+    .step-title { margin: 2px 0 4px; font-size: 16px; font-weight: 700; }
+    .step-hint { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
+    input[type="file"] {
+      width: 100%;
+      padding: 11px;
+      border: 1px dashed #3a493c;
+      border-radius: 10px;
+      background: #111612;
+      color: var(--muted);
+      font: inherit;
+      font-size: 13px;
+    }
+    input[type="file"]::file-selector-button {
+      margin-right: 12px;
+      padding: 8px 11px;
+      border: 0;
+      border-radius: 7px;
+      background: #29362b;
+      color: #eff8f0;
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    input[type="file"]:focus-visible, input[type="text"]:focus-visible, button:focus-visible {
+      outline: 2px solid var(--green);
+      outline-offset: 3px;
+    }
+    #trackList { display: grid; gap: 9px; margin-top: 12px; }
+    .track {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px 12px;
+      padding: 12px;
+      border: 1px solid #29332b;
+      border-radius: 10px;
+      background: #121713;
+    }
+    .track-header {
+      display: flex;
+      grid-column: 1 / -1;
+      justify-content: space-between;
+      color: var(--green);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .track input {
+      width: 100%;
+      min-width: 0;
+      padding: 9px 10px;
+      border: 1px solid #303a32;
+      border-radius: 7px;
+      background: #0e120f;
+      color: #f5f7f4;
+      font: inherit;
+      font-size: 13px;
+    }
+    .track input::placeholder { color: #7d887f; }
+    .track input.artist { grid-column: 1 / -1; }
+    .file-note { margin: 10px 1px 0; color: var(--muted); font-size: 12px; }
+    button {
+      width: 100%;
+      min-height: 52px;
+      margin-top: 8px;
+      border: 0;
+      border-radius: 12px;
+      background: var(--green);
+      color: #102015;
+      font: inherit;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background .15s ease, transform .15s ease;
+    }
+    button:not(:disabled):hover { transform: translateY(-1px); background: #7af09b; }
+    button:disabled { background: #303832; color: #879189; cursor: not-allowed; }
+    #status { min-height: 22px; margin: 14px 0 0; color: var(--green); font-size: 13px; text-align: center; }
+    #status[data-error="true"] { color: #ff9a91; }
+    .privacy { margin: 16px 0 0; color: #859087; font-size: 12px; line-height: 1.55; text-align: center; }
+    @media (max-width: 520px) {
+      body { padding: 30px 16px; }
+      .card { padding: 17px; }
+      .track { grid-template-columns: 1fr; }
+      .track input.artist { grid-column: auto; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="brand"><span class="brand-mark" aria-hidden="true">♫</span> Jukeblock Custom</div>
+    <h1>Seu addon. <span>Sua playlist.</span></h1>
+    <p class="intro">Adicione suas músicas ao Jukeblock do Minecraft Bedrock. Escolha o addon base, personalize as faixas e baixe o arquivo pronto.</p>
+
+    <section class="card" aria-labelledby="base-heading">
+      <div class="step-heading">
+        <span class="step-number" aria-hidden="true">1</span>
+        <div>
+          <h2 class="step-title" id="base-heading">Selecione o addon base</h2>
+          <p class="step-hint">Escolha seu arquivo Jukeblock .mcaddon ou .zip.</p>
+        </div>
+      </div>
+      <input type="file" id="basePack" accept=".mcaddon,.zip,application/zip" aria-label="Arquivo base do Jukeblock">
+    </section>
+
+    <section class="card" aria-labelledby="audio-heading">
+      <div class="step-heading">
+        <span class="step-number" aria-hidden="true">2</span>
+        <div>
+          <h2 class="step-title" id="audio-heading">Adicione suas músicas</h2>
+          <p class="step-hint">Selecione um ou mais arquivos de áudio .ogg.</p>
+        </div>
+      </div>
+      <input type="file" id="audioFiles" accept=".ogg,audio/ogg" multiple aria-label="Arquivos de música OGG">
+      <p class="file-note" id="fileNote">As faixas são processadas localmente no seu dispositivo.</p>
+      <div id="trackList"></div>
+    </section>
+
+    <button id="buildBtn" type="button" disabled>Gerar e baixar .mcaddon</button>
+    <p id="status" role="status" aria-live="polite"></p>
+    <p class="privacy">Seus arquivos não são enviados para nenhum servidor.</p>
+  </main>
+
+  <script>
+    const baseInput = document.getElementById("basePack");
+    const audioInput = document.getElementById("audioFiles");
+    const trackList = document.getElementById("trackList");
+    const buildBtn = document.getElementById("buildBtn");
+    const status = document.getElementById("status");
+    const fileNote = document.getElementById("fileNote");
+    let tracks = [];
+
+    function setStatus(message, isError = false) {
+      status.textContent = message;
+      status.dataset.error = String(isError);
+    }
+
+    function checkReady() {
+      buildBtn.disabled = !(baseInput.files.length && tracks.length) || buildBtn.dataset.busy === "true";
+    }
+
+    baseInput.addEventListener("change", () => {
+      if (baseInput.files.length) setStatus("");
+      checkReady();
+    });
+
+    audioInput.addEventListener("change", async () => {
+      audioInput.disabled = true;
+      trackList.replaceChildren();
+      tracks = [];
+      checkReady();
+      const files = Array.from(audioInput.files || []);
+      if (!files.length) {
+        fileNote.textContent = "As faixas são processadas localmente no seu dispositivo.";
+        setStatus("");
+        audioInput.disabled = false;
+        return;
+      }
+
+      fileNote.textContent = `${files.length} ${files.length === 1 ? "arquivo selecionado" : "arquivos selecionados"}`;
+      setStatus("Lendo a duração das músicas...");
+      tracks = await Promise.all(files.map(async (file) => ({
+        file,
+        title: file.name.replace(/\.ogg$/i, ""),
+        artist: "",
+        duration: await getDuration(file),
+      })));
+      renderTracks();
+      setStatus(`${tracks.length} ${tracks.length === 1 ? "música carregada" : "músicas carregadas"}.`);
+      audioInput.disabled = false;
+      checkReady();
+    });
+
+    function getDuration(file) {
+      return new Promise((resolve) => {
+        const audio = document.createElement("audio");
+        const url = URL.createObjectURL(file);
+        const finish = (duration) => {
+          URL.revokeObjectURL(url);
+          resolve(Number.isFinite(duration) && duration > 0 ? Math.ceil(duration) : 180);
+        };
+        audio.addEventListener("loadedmetadata", () => finish(audio.duration), { once: true });
+        audio.addEventListener("error", () => finish(180), { once: true });
+        audio.src = url;
+      });
+    }
+
+    function renderTracks() {
+      const fragment = document.createDocumentFragment();
+      tracks.forEach((track, index) => {
+        const number = String(index + 1).padStart(2, "0");
+        const item = document.createElement("div");
+        item.className = "track";
+
+        const header = document.createElement("div");
+        header.className = "track-header";
+        const label = document.createElement("span");
+        label.textContent = `Faixa #${number}`;
+        const duration = document.createElement("span");
+        duration.textContent = `${track.duration}s`;
+        header.append(label, duration);
+
+        const title = document.createElement("input");
+        title.type = "text";
+        title.value = track.title;
+        title.placeholder = "Nome da música";
+        title.setAttribute("aria-label", `Nome da faixa ${number}`);
+        title.addEventListener("input", () => { track.title = title.value; });
+
+        const artist = document.createElement("input");
+        artist.type = "text";
+        artist.className = "artist";
+        artist.value = track.artist;
+        artist.placeholder = "Artista (opcional)";
+        artist.setAttribute("aria-label", `Artista da faixa ${number}`);
+        artist.addEventListener("input", () => { track.artist = artist.value; });
+
+        item.append(header, title, artist);
+        fragment.append(item);
+      });
+      trackList.replaceChildren(fragment);
+    }
+
+    function findPackRoots(paths) {
+      const roots = new Set();
+      for (const path of paths) {
+        const parts = path.split("/");
+        if (parts.length > 1) roots.add(parts[0]);
+      }
+      return Array.from(roots);
+    }
+
+    async function identifyPackRoots(zip, paths) {
+      const roots = findPackRoots(paths);
+      const manifests = [];
+      for (const path of paths) {
+        if (path.split("/").at(-1)?.toLowerCase() !== "manifest.json") continue;
+        try {
+          const manifest = JSON.parse(await zip.file(path).async("string"));
+          manifests.push({ root: path.split("/")[0], types: (manifest.modules || []).map((module) => module.type) });
+        } catch {
+          // Invalid or unrelated manifests do not prevent the folder-name fallback.
+        }
+      }
+
+      const rp = manifests.find((manifest) => manifest.types.includes("resources"));
+      const bp = manifests.find((manifest) => manifest.types.includes("data") || manifest.types.includes("script"));
+      const rpRoot = rp?.root || roots.find((root) => /(?:^|[_ -])rp(?:$|[_ -])/i.test(root) || /resource/i.test(root));
+      const bpRoot = bp?.root || roots.find((root) => root !== rpRoot && /(?:^|[_ -])bp(?:$|[_ -])/i.test(root) || (/behavior/i.test(root) && root !== rpRoot));
+
+      return {
+        rp: rpRoot || "Jukeblock_RP",
+        bp: bpRoot || roots.find((root) => root !== rpRoot) || "Jukeblock_BP",
+      };
+    }
+
+    buildBtn.addEventListener("click", async () => {
+      buildBtn.dataset.busy = "true";
+      checkReady();
+      setStatus("Montando seu .mcaddon. Aguarde...");
+      try {
+        if (typeof JSZip === "undefined") throw new Error("Não foi possível carregar o gerador de arquivos. Verifique sua conexão e recarregue a página.");
+        const zip = await JSZip.loadAsync(baseInput.files[0]);
+        const allPaths = Object.keys(zip.files);
+        const { rp: rpPrefix, bp: bpPrefix } = await identifyPackRoots(zip, allPaths);
+
+        for (const path of allPaths) {
+          if (path.startsWith(`${rpPrefix}/sounds/songs/`) || path.startsWith(`${bpPrefix}/scripts/lyrics/`)) {
+            if (!zip.files[path].dir) zip.remove(path);
+          }
+        }
+
+        const definitionsPath = `${rpPrefix}/sounds/sound_definitions.json`;
+        let soundDefs = { format_version: "1.14.0", sound_definitions: {} };
+        if (zip.file(definitionsPath)) {
+          try {
+            soundDefs = JSON.parse(await zip.file(definitionsPath).async("string"));
+            if (!soundDefs.sound_definitions || typeof soundDefs.sound_definitions !== "object") soundDefs.sound_definitions = {};
+          } catch {
+            throw new Error("O sound_definitions.json do addon está inválido.");
+          }
+        }
+        for (const key of Object.keys(soundDefs.sound_definitions)) {
+          if (/^jukeblock\.song\.song_\d+$/.test(key)) delete soundDefs.sound_definitions[key];
+        }
+
+        let imports = "";
+        const slots = [];
+        tracks.forEach((track, index) => {
+          const number = String(index + 1).padStart(2, "0");
+          const key = `song_${number}`;
+          zip.file(`${rpPrefix}/sounds/songs/${key}.ogg`, track.file);
+          soundDefs.sound_definitions[`jukeblock.song.${key}`] = {
+            category: "ui",
+            sounds: [{ name: `sounds/songs/${key}`, load_on_low_memory: true, stream: true }],
+          };
+
+          const lyrics = `export default {\n  title: ${JSON.stringify(track.title)},\n  artist: ${JSON.stringify(track.artist)},\n  duration: ${track.duration},\n  cover: false,\n  events: []\n};\n`;
+          zip.file(`${bpPrefix}/scripts/lyrics/${key}.js`, lyrics);
+          imports += `import lyrics_${number} from "./lyrics/${key}.js";\n`;
+          slots.push(`lyrics_${number}`);
+        });
+
+        zip.file(definitionsPath, JSON.stringify(soundDefs, null, 2));
+        const indexJs = `${imports}\nconst SLOTS = [${slots.join(", ")}];\nexport const DEFAULT_COVER = "textures/jukeblock/covers/default";\n\nexport const SONG_LIST = SLOTS.map((file, index) => {\n  const number = String(index + 1).padStart(2, "0");\n  const events = Array.isArray(file?.events) ? file.events : [];\n  const title = typeof file?.title === "string" ? file.title.trim() : "";\n  const artist = typeof file?.artist === "string" ? file.artist.trim() : "";\n  const hasCover = Boolean(file?.cover);\n  let duration = Number(file?.duration);\n  if (!Number.isFinite(duration) || duration <= 0) {\n    const last = events.reduce((max, e) => Math.max(max, Number(e?.time) || 0), 0);\n    duration = last > 0 ? Math.ceil(last) + 60 : 600;\n  }\n  return {\n    key: \`song_\${number}\`,\n    id: \`jukeblock.song.song_\${number}\`,\n    title: title || \`Música \${number}\`,\n    artist,\n    cover: hasCover ? \`textures/jukeblock/covers/song_\${number}\` : DEFAULT_COVER,\n    duration,\n    lyrics: events.length > 0 ? file : null,\n    used: Boolean(title) || events.length > 0,\n  };\n}).filter(song => song.used);\n`;
+        zip.file(`${bpPrefix}/scripts/songs_index.js`, indexJs);
+
+        const blob = await zip.generateAsync({ type: "blob" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "Jukeblock_Custom.mcaddon";
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        setStatus("Pronto! Abra o arquivo baixado para importar no Minecraft.");
+      } catch (error) {
+        setStatus(`Erro: ${error instanceof Error ? error.message : "Não foi possível gerar o addon."}`, true);
+      } finally {
+        buildBtn.dataset.busy = "false";
+        checkReady();
+      }
+    });
+  </script>
+</body>
+</html>
